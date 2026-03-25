@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deepfake Detector</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
+            width: 450px;
+            text-align: center;
+        }
+        h2 { 
+            color: #333; 
+            margin-bottom: 15px; 
+        }
+        .upload-box {
+            border: 2px dashed #007BFF;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        .btn {
+            background: #007BFF;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover { 
+            background: #0056b3; 
+        }
+        .section-title {
+            font-weight: bold;
+            margin: 20px 0 10px;
+            color: #444;
+        }
+        /* Spinner (inline, below forms) */
+        #loadingSpinner {
+            display: none;
+            margin-top: 20px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #007BFF;
+        }
+    </style>
+    <script>
+        function showSpinner(form) {
+            document.getElementById("loadingSpinner").style.display = "block";
+            return true; // continue form submission
+        }
+    </script>
+</head>
+<body>
+    <div class="container">
+        <h2>Deepfake Video Detector</h2>
+        <p>Upload a video or a batch (ZIP) for analysis</p>
+    
+        <div class="section-title">Single Video</div>
+        <form action="{{ url_for('predict') }}" method="POST" enctype="multipart/form-data" onsubmit="return showSpinner(this)">
+            <div class="upload-box">
+                <input type="file" name="file" accept=".mp4,.avi,.mov" required>
+            </div>
+            <button type="submit" class="btn">Analyze Video</button>
+        </form>
+    
+        <div class="section-title">Batch (ZIP of Videos)</div>
+        <form action="{{ url_for('batch_predict') }}" method="POST" enctype="multipart/form-data" onsubmit="return showSpinner(this)">
+            <div class="upload-box">
+                <input type="file" name="batch_file" accept=".zip" required>
+            </div>
+            <button type="submit" class="btn">Analyze Batch</button>
+        </form>
+    
+        <!-- Spinner appears nicely below forms -->
+        <div id="loadingSpinner">⏳ Analyzing... Please wait</div>
+    </div>
+</body>
+</html>

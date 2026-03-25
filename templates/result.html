@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Results - Deepfake Detector</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      padding: 20px;
+      margin: 0;
+    }
+    .card {
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0px 6px 20px rgba(0, 0, 0, 0.1);
+      max-width: 900px;
+      margin: auto;
+    }
+    h2 { color: #333; }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 14px;
+      color: white;
+    }
+    .real { background: #28a745; }
+    .fake { background: #dc3545; }
+    .suspicious { background: #fd7e14; } /* orange */
+
+    .muted {
+      color: #6c757d;
+      font-size: 13px;
+      margin-top: 4px;
+    }
+
+    /* Calibration box */
+    .calib-box {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin: 15px 0;
+      font-size: 13px;
+      color: #555;
+    }
+
+    /* Progress bar */
+    .progress {
+      width: 100%;
+      background: #e9ecef;
+      border-radius: 8px;
+      overflow: hidden;
+      height: 20px;
+      margin: 10px 0;
+    }
+    .progress-bar {
+      height: 100%;
+      text-align: center;
+      font-size: 12px;
+      font-weight: bold;
+      line-height: 20px;
+      color: #fff;
+      transition: width 0.4s ease;
+    }
+    .real-bar { background: #28a745; }
+    .fake-bar { background: #dc3545; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: center;
+    }
+    th { background: #007BFF; color: white; }
+
+    img.thumb {
+      max-width: 120px;
+      border-radius: 6px;
+    }
+
+    /* Responsive */
+    @media (max-width: 600px) {
+      .card { padding: 15px; }
+      table, th, td { font-size: 12px; padding: 6px; }
+      img.thumb { max-width: 80px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    {% if mode == "single" %}
+      <h2>Single Video Analysis</h2>
+      <p><b>File:</b> {{ filename }}</p>
+      {% if faces_used is defined %}
+        <p class="muted">Faces used: {{ faces_used }}</p>
+      {% endif %}
+
+      <p>
+        <b>Prediction:</b>
+        {% set badge_class =
+            'real' if label == 'Real'
+            else 'fake' if label == 'Fake'
+            else 'suspicious' %}
+        <span class="badge {{ badge_class }}">
+          {{ label }}
+        </span>
+      </p>
+
+      {# =========================
+         Text-only explanation for Real/Suspicious
+         ========================= #}
+      {% if label == "Real" %}
+        <p class="muted">
+          No strong evidence of manipulation detected.  
+          (The detector did not find patterns strongly matching known deepfake methods.)
+        </p>
+      {% elif label == "Suspicious" %}
+        <p class="muted">
+          The video shows some artefacts that partially resemble known manipulation patterns.  
+          This is a borderline case — treat it as <b>suspected</b> and review manually.
+        </p>
+      {% endif %}
+
+      {# =========================
+         Full details only for Fake
+         ========================= #}
+      {% if label == "Fake" %}
+        <div class="calib-box">
+          <b>Calibration Summary</b><br>
+          Raw p_fake: {{ "%.3f"|format(raw_p_fake) }} |
+          Raw p_real: {{ "%.3f"|format(raw_p_real) }}<br>
+          Probabilities shown in the bars below are calibrated with temperature scaling.<br>
+          Best validation F1 threshold (on FF++): {{ "%.2f"|format(high_th) }}<br>
+          UI decision: Fake for high manipulation score, Real otherwise.
+        </div>
+
+        <!-- Probability Bars (only for Fake) -->
+        <div>
+          <p>Real: {{ "%.2f"|format(confidence_real * 100) }}%</p>
+          <div class="progress">
+            <div class="progress-bar real-bar"
+                 data-width="{{ (confidence_real * 100) | round(2) }}">
+              {{ "%.1f"|format(confidence_real * 100) }}%
+            </div>
+          </div>
+
+          <p>Fake: {{ "%.2f"|format(confidence_fake * 100) }}%</p>
+          <div class="progress">
+            <div class="progress-bar fake-bar"
+                 data-width="{{ (confidence_fake * 100) | round(2) }}">
+              {{ "%.1f"|format(confidence_fake * 100) }}%
+            </div>
+          </div>
+        </div>
+
+        <!-- Likely manipulation -->
+        {% if method_top3 is defined and method_top3 %}
+        <h3>Likely Manipulation Type</h3>
+        <ul>
+          {% for name, prob in method_top3 %}
+            <li>{{ name }} — {{ (prob*100)|round(1) }}%</li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      {% endif %}
+
+      <!-- Thumbnail preview (always) -->
+      <p><b>Thumbnail:</b></p>
+      <img src="{{ url_for('static', filename='thumbnails/' + filename + '.jpg') }}"
+           class="thumb" alt="Video thumbnail">
+
+    {% elif mode == "batch" %}
+      <h2>Batch Analysis Results</h2>
+      <table>
+        <tr>
+          <th>Thumbnail</th>
+          <th>Filename</th>
+          <th>Prediction</th>
+          <th>Manipulation score (p_fake)</th>
+        </tr>
+        {% for r in results %}
+        <tr>
+          <td>
+            <img src="{{ url_for('static', filename='thumbnails/' + r.filename + '.jpg') }}"
+                 class="thumb" alt="Video thumbnail">
+          </td>
+          <td>{{ r.filename }}</td>
+          <td>
+            {% set badge_class =
+                'real' if r.label == 'Real'
+                else 'fake' if r.label == 'Fake'
+                else 'suspicious' %}
+            <span class="badge {{ badge_class }}">
+              {{ r.label }}
+            </span>
+          </td>
+          <td>{{ "%.2f"|format(r.confidence * 100) }}%</td>
+        </tr>
+        {% endfor %}
+      </table>
+
+      <h3>Summary Metrics</h3>
+      <p><b>Accuracy:</b> {{ "%.2f"|format(report['accuracy'] * 100) }}%</p>
+      <p><b>Precision (Real):</b> {{ "%.2f"|format(report['Real']['precision'] * 100) }}%</p>
+      <p><b>Recall (Real):</b> {{ "%.2f"|format(report['Real']['recall'] * 100) }}%</p>
+      <p><b>Precision (Fake):</b> {{ "%.2f"|format(report['Fake']['precision'] * 100) }}%</p>
+      <p><b>Recall (Fake):</b> {{ "%.2f"|format(report['Fake']['recall'] * 100) }}%</p>
+    {% endif %}
+
+    <br>
+    <a href="{{ url_for('index') }}">⬅ Back</a>
+  </div>
+
+  <script>
+    // Apply bar widths (only present for Fake)
+    (function () {
+      var bars = document.querySelectorAll('.progress-bar[data-width]');
+      for (var i = 0; i < bars.length; i++) {
+        var w = parseFloat(bars[i].getAttribute('data-width')) || 0;
+        bars[i].style.width = w + '%';
+      }
+    })();
+  </script>
+</body>
+</html>

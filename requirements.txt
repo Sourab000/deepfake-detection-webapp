@@ -1,0 +1,25 @@
+# Core
+tensorflow==2.20.0
+numpy
+pandas
+scikit-learn
+
+# Computer vision / images
+opencv-python
+Pillow
+
+# Face detection
+mtcnn
+
+# Training & utilities
+matplotlib
+seaborn
+tqdm
+h5py
+albumentations
+
+# Web app
+flask
+
+# Optional but useful
+# tensorflow-addons

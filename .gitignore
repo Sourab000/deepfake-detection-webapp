@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environments
+.venv/
+deepfakevenv/
+
+# Dataset (VERY IMPORTANT)
+data/
+dataset/
+
+# Runtime folders
+uploads/
+batch_uploads/
+outputs/
+
+# Media files
+*.mp4
+*.avi
+*.mov
+*.mkv
+*.zip
+
+# Environment files
+.env
+
+# OS / misc
+.DS_Store
+Thumbs.db
+runs/
+tools/debug_out/
+*.jpg
+*.png
+*.csv
+*.npz
+model/*.keras
+model/*.h5
